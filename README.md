@@ -6,6 +6,7 @@
 
 | 版本 | Mac 应用包 |
 | --- | --- |
+| **1.0.11（当前版）** | [下载 ZIP](releases/FPGA-Workbench-Mac-1.0.11.zip) |
 | 1.0.10 | [下载 ZIP](releases/FPGA-Workbench-Mac-1.0.10.zip) |
 
 1. 在 Mac 上下载 ZIP 并用 Finder 解压。
@@ -16,6 +17,8 @@
 适用 macOS 14 或更新版本，支持 Apple 芯片和 Intel Mac。此应用尚未进行 Apple Developer ID 签名或公证；如果 macOS 阻止打开，请先确认下载来源，再参考 [Apple 的打开说明](https://support.apple.com/zh-cn/102445)。
 
 `source/` 是从对应应用包提取的 Python 代码和前端资源；`macos/Info.plist` 是应用配置。完整可运行的应用及其 Python 运行时保存在 ZIP 中。仓库未包含实验数据。
+
+每次更新会保留上一版 ZIP，并为各版本建立 Git 标签。可用 [SHA256SUMS](SHA256SUMS) 核对下载文件。
 
 ## English
 

@@ -37,7 +37,8 @@ def select_channels(run, request):
     scope = request.get("scope", "all")
     members = tuple(dict.fromkeys(map(int, request.get("channels", ()))))
     if scope == "all":
-        members = tuple(dict.fromkeys(map(int, request.get("sum_channels", run.target_channels))))
+        points = request.get("average_channels", request.get("sum_channels", run.target_channels))
+        members = tuple(dict.fromkeys(map(int, points)))
     if scope in ("all", "custom", "selected") and (
         not members or any(channel not in run.channel_ids for channel in members)
     ):
@@ -248,45 +249,52 @@ def _threshold(run, request):
             "readout_rows": [row + 1 for row in external], "threshold_method": "labview"}
 
 
-def fit_series(x, y, model, axis_unit=None):
+def fit_series(x, y, model, axis_unit=None, *, metric="parity"):
     if model not in OSCILLATIONS:
         raise ValueError("请选择振荡拟合公式。")
     x, y = np.asarray(x, float), np.asarray(y, float)
     mask = np.isfinite(x) & np.isfinite(y)
     order = np.argsort(x[mask], kind="stable")
-    fit = fit_curve(x[mask][order], y[mask][order], model)
+    is_probability = metric != "parity"
+    baseline = .5 if is_probability else 0.
+    amplitude_limit = .5 if is_probability else 1.
+    fit = fit_curve(x[mask][order], y[mask][order] - baseline, model, amplitude_limit=amplitude_limit)
     parameters = {name: float(value) for name, value in fit_parameter_values(model, fit).items()}
     factor = TIME_TO_MS.get(axis_unit)
     if factor is not None:
         for name in ("T", "τ"):
             if name in parameters:
                 parameters[name] *= factor
-    return {"x": fit.x.tolist(), "y": fit.y.tolist(), "model": model,
+    formula = FIT_FORMULAS[model]
+    if is_probability:
+        formula = formula.replace("y = ", "P = 0.5 + ", 1)
+    return {"x": fit.x.tolist(), "y": (fit.y + baseline).tolist(), "model": model,
             "parameters": parameters, "parameter_unit": "ms" if factor is not None else axis_unit,
-            "formula": FIT_FORMULAS[model], "origin": float(x[mask].min()),
+            "formula": formula, "origin": float(x[mask].min()),
+            "amplitude_limit": amplitude_limit, "amplitude_at_upper_bound": fit.amplitude_at_upper_bound,
             "tau_at_upper_bound": fit.tau_at_upper_bound}
 
 
-def _sum_channels(series, channels):
-    totals = []
+def _average_channels(series, channels):
+    averages = []
     for state in dict.fromkeys(item.get("state") for item in series):
         rows = [item for item in series if item.get("state") == state]
         if {row["channels"][0] for row in rows} != set(channels):
-            raise ValueError("部分实验点位缺少读出，无法对指定点位求和。请核对参与求和的点位。")
+            raise ValueError("部分实验点位缺少读出。请核对参与平均的点位。")
         reference = rows[0]
         corrected = all(row["corrected"] is not None for row in rows)
         calibration = list(dict.fromkeys(row["calibration"]["label"] for row in rows))
-        totals.append({
-            **reference, "channels": list(channels), "aggregation": "sum",
-            "label": "实验点位求和" + (f" · P({state})" if state is not None else ""),
-            "raw": _numbers(np.sum(np.asarray([row["raw"] for row in rows], dtype=float), axis=0)),
-            "corrected": _numbers(np.sum(np.asarray([row["corrected"] for row in rows], dtype=float), axis=0))
+        averages.append({
+            **reference, "channels": list(channels), "aggregation": "channel_mean",
+            "label": "实验点位平均" + (f" · P({state})" if state is not None else ""),
+            "raw": _numbers(np.mean(np.asarray([row["raw"] for row in rows], dtype=float), axis=0)),
+            "corrected": _numbers(np.mean(np.asarray([row["corrected"] for row in rows], dtype=float), axis=0))
             if corrected else None,
             "shots": np.sum([row["shots"] for row in rows], axis=0).tolist(),
             "numerator": np.sum([row["numerator"] for row in rows], axis=0).tolist(),
             "calibration": {"label": " / ".join(calibration)},
         })
-    return totals
+    return averages
 
 
 def analyze(run, request):
@@ -410,7 +418,7 @@ def analyze(run, request):
         raise ValueError("；".join(result["warnings"][:4]) or "没有可显示的数据。")
     if request.get("scope", "all") == "all":
         result["channel_series"] = result["series"]
-        result["series"] = _sum_channels(result["series"], [members[0] for _, members, _ in selection])
+        result["series"] = _average_channels(result["series"], [members[0] for _, members, _ in selection])
     if mode == "fit":
         model = request.get("model")
         if model not in OSCILLATIONS:
@@ -420,7 +428,7 @@ def analyze(run, request):
             for key in ("raw", "corrected"):
                 if (curve := item[key]) is not None:
                     try:
-                        item["fits"][key] = fit_series(item["x"], curve, model, axis.get("unit"))
+                        item["fits"][key] = fit_series(item["x"], curve, model, axis.get("unit"), metric=metric)
                     except (ValueError, RuntimeError, ArithmeticError) as error:
                         result["warnings"].append(f"{item['label']} · {key} · {error}")
             item["fit"] = item["fits"].get("corrected") or item["fits"].get("raw")
@@ -461,7 +469,7 @@ def _csv_text(result):
         name = result["x_axis"]["name"]
         csv.writerow(["archive", "experiment", "batch", "readout", "channels", "series",
                       name, "x_unit", extra["name"] if extra else "other_axis", "other_unit", "metric",
-                      "readout_type", "numerator", "denominator", "raw", "corrected", "calibration"])
+                      "readout_type", "numerator", "denominator", "raw", "corrected", "calibration", "aggregation"])
         for series in result["series"]:
             size = len(series["x"])
             other = series["y"] or series["other"] or [None] * size
@@ -471,7 +479,7 @@ def _csv_text(result):
                               ",".join(map(str, series["channels"])), series["label"], point, result["x_axis"]["unit"],
                               other[index], extra["unit"] if extra else None, result["metric"], result["readout_type"],
                               series["numerator"][index], series["shots"][index], series["raw"][index],
-                              corrected[index], series["calibration"]["label"]])
+                              corrected[index], series["calibration"]["label"], series.get("aggregation")])
     return out.getvalue().encode("utf-8-sig")
 
 

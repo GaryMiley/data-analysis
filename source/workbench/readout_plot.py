@@ -116,6 +116,7 @@ class Curve:
     parameters: dict[str, float]
     rmse: float
     tau_at_upper_bound: bool = False
+    amplitude_at_upper_bound: bool = False
 
 
 _CALIBRATION_ARRAYS = {"threshold.npy", "bright_fidelity.npy", "dark_fidelity.npy"}
@@ -729,7 +730,7 @@ def fit_parameter_values(model, fit):
     return values
 
 
-def fit_curve(x, y, model):
+def fit_curve(x, y, model, *, amplitude_limit=np.inf):
     """Unweighted fit over the observed range, with deterministic starting points."""
     x, y = np.asarray(x, float), np.asarray(y, float)
     if model in ("points", "line"):
@@ -769,7 +770,9 @@ def fit_curve(x, y, model):
         indices = [i for i in range(1, len(scores) - 1) if scores[i][0] <= min(scores[i - 1][0], scores[i + 1][0])]
         indices.extend([0, len(scores) - 1])
         seeds = [scores[i][1] for i in sorted(indices, key=lambda i: scores[i][0])[:5]]
-        lo, hi = [0, .15, -np.inf], [np.inf, max_frequency, np.inf]
+        lo, hi = [0, .15, -np.inf], [amplitude_limit, max_frequency, np.inf]
+        for seed in seeds:
+            seed[0] = min(seed[0], amplitude_limit)
         if damped:
             seeds = [seed + [tau] for seed in seeds for tau in (.35, 1.5)]
             lo, hi = lo + [.01], hi + [100.]
@@ -819,5 +822,9 @@ def fit_curve(x, y, model):
     if "center" in parameters:
         parameters["center"] = origin + span * parameters["center"]
     tau_at_upper_bound = "tau" in names and np.isclose(best.x[-1], hi[-1], rtol=1e-6, atol=0)
+    amplitude_at_upper_bound = (
+        "frequency" in names and np.isfinite(amplitude_limit)
+        and np.isclose(parameters["amplitude"], amplitude_limit, rtol=1e-6, atol=0)
+    )
     return Curve(origin + span * grid, function(grid, *best.x), parameters,
-                 float(np.sqrt(2 * best.cost / len(x))), bool(tau_at_upper_bound))
+                 float(np.sqrt(2 * best.cost / len(x))), bool(tau_at_upper_bound), bool(amplitude_at_upper_bound))
