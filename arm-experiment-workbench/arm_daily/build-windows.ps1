@@ -10,13 +10,13 @@ if (-not $ArchiveDll) {
 }
 $ArchiveDll = (Resolve-Path -LiteralPath $ArchiveDll).Path
 $destination = [IO.Path]::GetFullPath($OutputDirectory)
-$buildCache = Join-Path ([IO.Path]::GetTempPath()) ("arm-build-" + [guid]::NewGuid().ToString('N'))
+$buildCache = Join-Path (Split-Path -Parent $destination) (".arm-build-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $buildCache | Out-Null
 $previousPath = $env:Path
 $env:Path = (Split-Path -Parent $ArchiveDll) + ';' + $previousPath
 Push-Location $project
 try {
-    python -m PyInstaller --noconfirm --log-level WARN --name ARM-Experiment-Workbench --onedir --windowed `
+    python -m PyInstaller --noconfirm --log-level INFO --name ARM-Experiment-Workbench --onedir --windowed `
         --paths $project --distpath $destination --workpath "$buildCache\work" --specpath $buildCache `
         --add-data "$project/arm_daily/static:arm_daily/static" --add-binary "${ArchiveDll}:Library/bin" `
         --hidden-import matplotlib.backends.backend_agg --exclude-module PyQt5 --exclude-module PyQt6 `
