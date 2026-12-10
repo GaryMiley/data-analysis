@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARM 实验分析</title>
+<link rel="stylesheet" href="/assets/workbench.css">
+<script defer src="/assets/workbench.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="page-head">
+    <div><h1>ARM 实验分析</h1></div>
+    <form id="process" class="toolbar">
+      <label>数据目录 <input id="root" size="21" required></label>
+      <label>处理起始日期 <input id="start-date" type="date"></label>
+      <button class="primary" id="start">开始处理</button>
+    </form>
+  </header>
+  <div class="status" id="status" role="status"></div>
+  <section class="panel preflight" id="preflight" hidden></section>
+  <div class="workspace">
+    <aside class="panel navigator">
+      <label for="day"><strong>选择日期</strong></label>
+      <select id="day"></select>
+      <label class="visually-hidden" for="search">筛选实验</label>
+      <input id="search" placeholder="筛选实验">
+      <nav id="runs" aria-label="实验列表"></nav>
+    </aside>
+    <main id="detail" class="detail"></main>
+    <aside id="feedback" class="panel feedback"></aside>
+  </div>
+</div>
+</body>
+</html>

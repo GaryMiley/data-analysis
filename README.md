@@ -20,6 +20,12 @@
 
 每次更新会保留上一版 ZIP，并为各版本建立 Git 标签。可用 [SHA256SUMS](SHA256SUMS) 核对下载文件。
 
+## Windows · ARM 实验分析
+
+[下载 Windows 版 1.0.0](https://github.com/GaryMiley/data-analysis/releases/tag/arm-windows-v1.0.0) · [源码与使用说明](arm-experiment-workbench/README.md)
+
+Windows 桌面版支持 Codex 逐条确认、Rabi / Ramsey / parity 分析、联合布居和可缩放的 FPGA 原图。实验数据和分析归档保存在本机。
+
 ## English
 
 Download the ZIP above, extract it in Finder, and open `FPGA Workbench.app` on macOS 14 or later. The first launch requires internet access to install Qt and analysis dependencies in your user library. Later launches can work offline. The app supports both Apple Silicon and Intel Macs. It is not Apple notarized or Developer ID signed.
