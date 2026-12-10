@@ -20,7 +20,9 @@ try {
         --paths $project --distpath $destination --workpath "$buildCache\work" --specpath $buildCache `
         --add-data "$project/arm_daily/static:arm_daily/static" --add-binary "${ArchiveDll}:Library/bin" `
         --hidden-import matplotlib.backends.backend_agg --exclude-module PyQt5 --exclude-module PyQt6 `
-        --exclude-module pandas --exclude-module IPython --exclude-module tkinter arm_daily/windows_entry.py
+        --exclude-module pandas --exclude-module IPython --exclude-module tkinter `
+        --exclude-module dask --exclude-module numba --exclude-module pytest --exclude-module sphinx `
+        --exclude-module torch --exclude-module pyarrow --exclude-module xarray arm_daily/windows_entry.py
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller exited with code $LASTEXITCODE." }
 } finally {
     Pop-Location
