@@ -20,6 +20,12 @@
 
 每次更新会保留上一版 ZIP，并为各版本建立 Git 标签。可用 [SHA256SUMS](SHA256SUMS) 核对下载文件。
 
+## macOS · ARM 实验分析
+
+[下载 Apple Silicon 版 0.1.0](https://github.com/GaryMiley/data-analysis/releases/tag/arm-workbench-v0.1.0) · [源码与使用说明](arm-workbench-mac/README.md)
+
+适用 macOS 14 及更新版本的 Apple Silicon Mac。点击「开始处理」会读取选中的实验归档，执行本地计算，再由登录的 Codex CLI 复核待处理记录。结果页可查看拟合、补算和复核意见，右侧输入框可继续提问。
+
 ## Windows · ARM 实验分析
 
 [下载 Windows 版 1.0.0](https://github.com/GaryMiley/data-analysis/releases/tag/arm-windows-v1.0.0) · [源码与使用说明](arm-experiment-workbench/README.md)
